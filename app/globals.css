@@ -1,26 +1,205 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg-base: #070B14;
+  --bg-deep: #0C1526;
+  --amber: #FFB347;
+  --amber-deep: #F5820D;
+  --magenta: #FF2E88;
+  --teal: #2EE6D6;
+  --text-primary: #F5F7FA;
+  --text-secondary: #B6C4D8;
+  --text-muted: #7E90A8;
+  --glass-blur: 14px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
+@media (max-width: 767px) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --glass-blur: 8px;
   }
 }
 
+@theme inline {
+  --color-background: var(--bg-base);
+  --color-foreground: var(--text-primary);
+  --color-amber-brand: var(--amber);
+  --color-magenta-brand: var(--magenta);
+  --color-teal-brand: var(--teal);
+  --font-display: var(--font-display), "Bebas Neue", sans-serif;
+  --font-sans: var(--font-sans), "Inter", sans-serif;
+}
+
+html {
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  color-scheme: dark;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+}
+
+/* --------------------------------------------------------------------------
+ * Display Typography & Mockup Signature Accents
+ * -------------------------------------------------------------------------- */
+.headline-display {
+  font-family: var(--font-display), "Bebas Neue", sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 0.94;
+  font-style: italic;
+  text-shadow: 0 8px 32px rgba(0, 0, 0, 0.55);
+}
+
+.font-display-clean {
+  font-family: var(--font-display), "Bebas Neue", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.accent-bar {
+  display: inline-block;
+  width: 52px;
+  height: 5px;
+  background: linear-gradient(90deg, #FF2E88 0%, #FF5CA8 100%);
+  transform: skewX(-24deg);
+  border-radius: 2px;
+  box-shadow: 0 0 14px rgba(255, 46, 136, 0.65);
+}
+
+/* --------------------------------------------------------------------------
+ * Frosted Glass Surface System (PRD: max 4 heavy glass panels in view at once;
+ * animate transform & opacity only; solid dark fallback if unsupported)
+ * -------------------------------------------------------------------------- */
+.glass {
+  position: relative;
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.14) 0%,
+      rgba(255, 255, 255, 0.05) 48%,
+      rgba(12, 22, 42, 0.42) 100%
+    ),
+    rgba(7, 11, 20, 0.56);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-top-color: rgba(255, 255, 255, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(46, 230, 214, 0.08),
+    0 20px 50px rgba(0, 0, 0, 0.55);
+}
+
+/* Lightweight frosted-look panel without backdrop-filter to stay within
+ * the 4-blur-panel mobile performance budget on multi-card grids. */
+.glass-lite {
+  position: relative;
+  background:
+    linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.11) 0%,
+      rgba(255, 255, 255, 0.03) 45%,
+      rgba(7, 11, 20, 0.72) 100%
+    ),
+    rgba(9, 15, 28, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-top-color: rgba(255, 255, 255, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 16px 38px rgba(0, 0, 0, 0.5);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .glass {
+    background: rgba(10, 16, 30, 0.94);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+.glass-rim-amber {
+  border-color: rgba(255, 179, 71, 0.65);
+  border-top-color: rgba(255, 214, 140, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 210, 130, 0.35),
+    0 0 28px rgba(255, 179, 71, 0.28),
+    0 22px 54px rgba(0, 0, 0, 0.62);
+}
+
+.glass-rim-teal {
+  box-shadow:
+    inset 0 1px 0 rgba(46, 230, 214, 0.38),
+    0 0 24px rgba(46, 230, 214, 0.16),
+    0 18px 44px rgba(0, 0, 0, 0.52);
+}
+
+.glass-rim-magenta {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 46, 136, 0.38),
+    0 0 24px rgba(255, 46, 136, 0.16),
+    0 18px 44px rgba(0, 0, 0, 0.52);
+}
+
+/* --------------------------------------------------------------------------
+ * Primary Amber Filled CTA Button (matches mockup "GET TICKETS ->" & "BUY PASS ->")
+ * -------------------------------------------------------------------------- */
+.btn-amber {
+  background: linear-gradient(180deg, #FFC66D 0%, #FFB347 46%, #E87D0E 100%);
+  color: #120B03;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid rgba(255, 232, 185, 0.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 0 22px rgba(255, 179, 71, 0.45),
+    0 10px 24px rgba(0, 0, 0, 0.45);
+  transition: transform 0.22s ease, opacity 0.22s ease;
+}
+
+.btn-amber:hover {
+  transform: translateY(-1px) scale(1.015);
+}
+
+.btn-amber:active {
+  transform: translateY(0) scale(0.99);
+}
+
+/* --------------------------------------------------------------------------
+ * Floating Idle Motion (transform only) & Subtle Film Grain Overlay
+ * -------------------------------------------------------------------------- */
+@keyframes float-idle {
+  0%,
+  100% {
+    transform: translate3d(0, -4px, 0);
+  }
+  50% {
+    transform: translate3d(0, 6px, 0);
+  }
+}
+
+.float-idle {
+  animation: float-idle 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.grain-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float-idle {
+    animation: none !important;
+  }
+  .btn-amber {
+    transition: none !important;
+  }
 }
