@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Bebas_Neue, Inter } from "next/font/google";
 import "./globals.css";
-import { EVENT_NAME, EVENT_PITCH } from "@/lib/constants";
+import { EVENT_PITCH } from "@/lib/constants";
 
 const bebasNeue = Bebas_Neue({
   weight: "400",
@@ -17,8 +17,13 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: `${EVENT_NAME} — Concept Pitch Demo`,
-  description: `${EVENT_PITCH} High-altitude celebration of motorcycles, ridership, culture and freedom in Northeast India.`,
+  title: "Throttle Fest — Concept Pitch Demo",
+  description: `${EVENT_PITCH} High-altitude celebration of motorcycles, ridership, culture and freedom.`,
+  openGraph: {
+    title: "Throttle Fest",
+    description: `${EVENT_PITCH} High-altitude celebration of motorcycles, ridership, culture and freedom.`,
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

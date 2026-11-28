@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { ArrowRight, Menu, ShoppingBag, X } from "lucide-react";
 import {
+  EVENT_NAME,
   NAV_ITEMS,
   SECTION_BACKGROUNDS,
   type SectionId,
@@ -87,7 +88,7 @@ export default function Nav() {
               type="button"
               onClick={() => handleNavigate("hero")}
               className="cursor-pointer rounded-lg py-1 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2EE6D6]"
-              aria-label="Scroll to top hero section"
+              aria-label={`Scroll to top ${EVENT_NAME} hero section`}
             >
               <BrandLogo />
             </button>

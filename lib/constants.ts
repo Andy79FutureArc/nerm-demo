@@ -5,9 +5,9 @@ import { SECTION_GRADIENT_FALLBACKS } from "./design-tokens";
  * media configuration. All unconfirmed items are clearly marked as placeholders.
  */
 
-export const EVENT_NAME = "NORTHEAST RIDER FESTIVAL";
-export const EVENT_SHORT_TOP = "NORTHEAST";
-export const EVENT_SHORT_BOTTOM = "RIDER FESTIVAL";
+export const EVENT_NAME = "THROTTLE FEST";
+export const EVENT_SHORT_TOP = "THROTTLE";
+export const EVENT_SHORT_BOTTOM = "FEST";
 export const EVENT_TAGLINE =
   "A HIGH-ALTITUDE CELEBRATION OF MOTORCYCLES, RIDERSHIP, CULTURE AND FREEDOM";
 export const EVENT_PITCH = "Three days. One mountain. Every rider.";

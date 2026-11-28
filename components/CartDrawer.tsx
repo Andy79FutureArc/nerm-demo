@@ -9,6 +9,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { EVENT_NAME } from "@/lib/constants";
 import { useCart } from "./CartProvider";
 import { useSmoothScroll } from "./SmoothScroll";
 
@@ -54,7 +55,7 @@ export default function CartDrawer() {
       className="fixed inset-0 z-[25] pointer-events-none"
       role="dialog"
       aria-modal="true"
-      aria-label="Merch cart drawer"
+      aria-label={`${EVENT_NAME} merch cart drawer`}
     >
       {/* Dimmed click-away backdrop (below StickyCTA z-30 so Get Tickets stays unblocked) */}
       <div

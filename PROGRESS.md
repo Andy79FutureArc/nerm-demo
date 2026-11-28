@@ -1,4 +1,4 @@
-# Progress Tracker — Northeast Rider Festival Pitch Demo
+# Progress Tracker — Throttle Fest Pitch Demo
 
 ## Read first
 - [PRD.md](file:///Users/andy/AppsWithAndy/WebApp/Riders%20Club/nerm_tickets/PRD.md) — Product requirements, design tokens, section specs, asset pipeline, and master prompt.
@@ -70,7 +70,7 @@
 ---
 
 ## Placeholders still to replace
-- [ ] **Final event name**: Confirm `"Northeast Rider Festival"` vs `"North East Riders Meet"` / `"North East Alliance of Riders"`.
+- [x] **Final event name**: Renamed brand to `"Throttle Fest"` (`EVENT_NAME = "THROTTLE FEST"`, `EVENT_SHORT_TOP = "THROTTLE"`, `EVENT_SHORT_BOTTOM = "FEST"`).
 - [ ] **Event dates & venue**: Confirm `EVENT_DATES` (`"[DATES TBC]"`), `EVENT_VENUE` / `CONTACT_INFO.venueLocation` (`"[VENUE TBC]"`), and `EVENT_START_DATE` (`"[DATE TBC]"`).
 - [ ] **Real lineup, stages & time slots**: Replace placeholder artists, stages, and timings across Day 1–3 (`Day 2` & `Day 3` currently `[TBC]`).
 - [ ] **Real ticket tiers, prices, capacity & Razorpay merchant**: Replace `₹4,999` / `₹7,999` / `₹12,999` placeholders and confirm merchant account (Phase 2).

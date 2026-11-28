@@ -11,7 +11,12 @@ import {
   Smartphone,
   X,
 } from "lucide-react";
-import { CLUB_PATCHES, TICKET_TIERS, type TicketTier } from "@/lib/constants";
+import {
+  CLUB_PATCHES,
+  EVENT_NAME,
+  TICKET_TIERS,
+  type TicketTier,
+} from "@/lib/constants";
 import type { CartLine } from "./CartProvider";
 
 interface CheckoutModalProps {
@@ -195,7 +200,7 @@ export default function CheckoutModal({
                 id="checkout-modal-title"
                 className="headline-display text-3xl sm:text-4xl text-white"
               >
-                {isMerch ? "MERCH CHECKOUT" : "PASS CHECKOUT"}
+                {isMerch ? `${EVENT_NAME} · MERCH CHECKOUT` : `${EVENT_NAME} · PASS CHECKOUT`}
               </h2>
               <p className="mt-1 text-[11px] tracking-[0.14em] text-[#B6C4D8] uppercase">
                 Demo only, no real payment · No data stored
@@ -441,7 +446,9 @@ export default function CheckoutModal({
                 id="checkout-modal-title"
                 className="headline-display text-3xl sm:text-4xl text-white"
               >
-                {confirmedMerch ? "SAMPLE ORDER CONFIRMED" : "SAMPLE PASS PREVIEW"}
+                {confirmedMerch
+                  ? `${EVENT_NAME} · SAMPLE ORDER CONFIRMED`
+                  : `${EVENT_NAME} · SAMPLE PASS PREVIEW`}
               </h2>
               <p className="text-[11px] font-semibold tracking-[0.16em] text-[#FFB347] uppercase">
                 DEMO: no payment is taken · Demo only, no real payment · Nothing

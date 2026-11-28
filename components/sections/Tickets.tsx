@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
-import { TICKET_TIERS, type TicketTier } from "@/lib/constants";
+import { EVENT_NAME, TICKET_TIERS, type TicketTier } from "@/lib/constants";
 import { useSmoothScroll } from "@/components/SmoothScroll";
 
 interface TicketsProps {
@@ -59,7 +59,7 @@ export default function Tickets({ onBuyPass }: TicketsProps) {
           </h2>
           <span className="accent-bar mt-2" />
           <p className="mt-4 text-xs sm:text-sm leading-relaxed tracking-[0.18em] text-[#D8E2F0] uppercase">
-            CHOOSE YOUR PASS AND BE PART OF THE NORTHEAST RIDER FESTIVAL.
+            CHOOSE YOUR PASS AND BE PART OF {EVENT_NAME}.
           </p>
         </div>
 
