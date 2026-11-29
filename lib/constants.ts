@@ -21,6 +21,9 @@ export const EVENT_VENUE = "[VENUE TBC]";
  */
 export const EVENT_START_DATE = "[DATE TBC]";
 
+/** [PLACEHOLDER] Number of days a ticket reservation may be held before payment. */
+export const RESERVATION_DAYS = 15;
+
 /**
  * Frame sequence toggle.
  * Keep USE_FRAMES = false and FRAME_COUNT = 0 until extracted WebP frames
@@ -28,7 +31,6 @@ export const EVENT_START_DATE = "[DATE TBC]";
  */
 export const USE_FRAMES = true;
 export const FRAME_COUNT = 251;
-export const PRELOAD_INITIAL_FRAMES = 30;
 
 export type SectionId =
   | "hero"
@@ -386,13 +388,17 @@ export const STAY_OPTIONS = [
   },
 ];
 
+export type PassAudience = "Rider" | "Public";
+export type PassDay = "Day 1" | "Day 2" | "Day 3";
+
 export interface TicketTier {
-  id: "rider" | "rider-camping" | "vip";
+  id: "rider" | "rider-camping" | "vip" | "public-day" | "public-three-day" | "public-camping";
+  audience: PassAudience | "Everyone";
   name: string;
   priceInr: number;
   priceFormatted: string;
   badge?: string;
-  popular?: boolean;
+  popular: boolean;
   features: string[];
 }
 
@@ -400,6 +406,8 @@ export interface TicketTier {
 export const TICKET_TIERS: TicketTier[] = [
   {
     id: "rider",
+    audience: "Rider",
+    popular: false,
     name: "RIDER",
     priceInr: 4999,
     priceFormatted: "₹ 4,999",
@@ -411,6 +419,7 @@ export const TICKET_TIERS: TicketTier[] = [
   },
   {
     id: "rider-camping",
+    audience: "Rider",
     name: "RIDER + CAMPING",
     priceInr: 7999,
     priceFormatted: "₹ 7,999",
@@ -424,6 +433,8 @@ export const TICKET_TIERS: TicketTier[] = [
   },
   {
     id: "vip",
+    audience: "Everyone",
+    popular: false,
     name: "VIP",
     priceInr: 12999,
     priceFormatted: "₹ 12,999",
@@ -432,6 +443,35 @@ export const TICKET_TIERS: TicketTier[] = [
       "PREMIUM CAMPING AREA",
       "VIP VIEWING (MAIN STAGE)",
     ],
+  },
+  // DEMO PRICING, confirm with client
+  {
+    id: "public-day",
+    audience: "Public",
+    name: "Day Pass",
+    priceInr: 1499,
+    priceFormatted: "₹ 1,499",
+    popular: false,
+    features: ["FESTIVAL GROUNDS (ONE DAY)", "LIVE MUSIC ACCESS"],
+  },
+  {
+    id: "public-three-day",
+    audience: "Public",
+    name: "3-Day Pass",
+    priceInr: 2999,
+    priceFormatted: "₹ 2,999",
+    badge: "MOST POPULAR",
+    popular: true,
+    features: ["FESTIVAL GROUNDS (3 DAYS)", "LIVE MUSIC ACCESS"],
+  },
+  {
+    id: "public-camping",
+    audience: "Public",
+    name: "3-Day + Camping",
+    priceInr: 5499,
+    priceFormatted: "₹ 5,499",
+    popular: false,
+    features: ["FESTIVAL GROUNDS (3 DAYS)", "DEDICATED CAMPING (3 NIGHTS)", "LIVE MUSIC ACCESS"],
   },
 ];
 

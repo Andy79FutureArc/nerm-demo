@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import SmoothScroll from "@/components/SmoothScroll";
 import BackgroundLayers from "@/components/BackgroundLayers";
 import ScrollCanvas from "@/components/ScrollCanvas";
@@ -17,28 +16,26 @@ import Routes from "@/components/sections/Routes";
 import Camp from "@/components/sections/Camp";
 import Tickets from "@/components/sections/Tickets";
 import Info from "@/components/sections/Info";
-import type { TicketTier } from "@/lib/constants";
 
 function PageContent() {
-  const [selectedTier, setSelectedTier] = useState<TicketTier | null>(null);
   const {
     lines,
     totalInr,
     clearCart,
     closeDrawer,
-    merchCheckoutOpen,
-    closeMerchCheckout,
+    checkoutOpen,
+    closeCheckout,
   } = useCart();
 
   const handleCloseModal = () => {
-    setSelectedTier(null);
-    closeMerchCheckout();
+    closeCheckout();
   };
 
   return (
     <main className="relative min-h-screen w-full overflow-x-clip bg-[#070B14] text-[#F5F7FA]">
       <BackgroundLayers />
       <ScrollCanvas />
+      <div className="background-dimmer" aria-hidden="true" />
       <div className="grain-overlay" aria-hidden="true" />
 
       <Nav />
@@ -51,28 +48,21 @@ function PageContent() {
         <Experiences />
         <Routes />
         <Camp />
-        <Tickets
-          onBuyPass={(tier) => {
-            closeMerchCheckout();
-            setSelectedTier(tier);
-          }}
-        />
+        <Tickets />
         <Info />
       </div>
 
       <CartDrawer />
 
-      <CheckoutModal
-        tier={selectedTier}
-        merchMode={merchCheckoutOpen && !selectedTier}
-        merchLines={lines}
-        merchTotalInr={totalInr}
-        onMerchSuccess={() => {
+      {checkoutOpen && <CheckoutModal
+        lines={lines}
+        totalInr={totalInr}
+        onSuccess={() => {
           clearCart();
           closeDrawer();
         }}
         onClose={handleCloseModal}
-      />
+      />}
     </main>
   );
 }

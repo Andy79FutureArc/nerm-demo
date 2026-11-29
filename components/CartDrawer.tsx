@@ -1,15 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
-import {
-  ArrowRight,
-  Minus,
-  Plus,
-  ShoppingBag,
-  Trash2,
-  X,
-} from "lucide-react";
-import { EVENT_NAME } from "@/lib/constants";
+import { useEffect, useRef } from "react";
+import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
+import { cartLineDetails } from "@/lib/cart";
 import { useCart } from "./CartProvider";
 import { useSmoothScroll } from "./SmoothScroll";
 
@@ -17,202 +10,179 @@ function formatInr(amount: number): string {
   return `₹${amount.toLocaleString("en-IN")}`;
 }
 
-/**
- * Shared glass merch cart drawer.
- * Fits 390px viewports, scrolls internally, leaves StickyCTA (bottom-right)
- * unblocked, and respects prefers-reduced-motion.
- */
 export default function CartDrawer() {
   const {
-    lines,
-    totalCount,
-    totalInr,
-    changeQty,
-    removeItem,
-    clearCart,
-    drawerOpen,
-    closeDrawer,
-    merchCheckoutOpen,
-    openMerchCheckout,
+    lines, totalCount, totalInr, changeQty, removeItem, clearCart,
+    drawerOpen, closeDrawer, checkoutOpen, openCheckout,
   } = useCart();
-  const { reducedMotion } = useSmoothScroll();
+  const { scrollToSection, setScrollLocked } = useSmoothScroll();
+  const panelRef = useRef<HTMLElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!drawerOpen || merchCheckoutOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeDrawer();
+    if (!drawerOpen || checkoutOpen) return;
+    const panel = panelRef.current;
+    if (!panel) return;
+
+    const cartButton = document.querySelector<HTMLButtonElement>('header button[aria-label*="cart"]');
+    const root = document.documentElement;
+    const previousRootOverflow = root.style.overflow;
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousPadding = document.body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - root.clientWidth;
+    if (scrollbarWidth > 0) {
+      document.body.style.paddingRight = `${parseFloat(getComputedStyle(document.body).paddingRight) + scrollbarWidth}px`;
+    }
+    root.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    root.classList.add("cart-panel-open");
+    setScrollLocked(true);
+    closeRef.current?.focus({ preventScroll: true });
+
+    const focusable = () => Array.from(panel.querySelectorAll<HTMLElement>(
+      'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), [tabindex="0"]'
+    )).filter((element) => element.getClientRects().length > 0);
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeDrawer();
+      }
+      if (event.key !== "Tab") return;
+      const controls = focusable();
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !panel.contains(document.activeElement))) {
+        event.preventDefault();
+        first?.focus();
+      }
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [drawerOpen, merchCheckoutOpen, closeDrawer]);
+    const onFocusIn = (event: FocusEvent) => {
+      if (!panel.contains(event.target as Node)) closeRef.current?.focus({ preventScroll: true });
+    };
+    // Lenis handles wheel input itself, so overflow alone does not lock the page.
+    const preventBackgroundScroll = (event: WheelEvent | TouchEvent) => {
+      if (!panel.contains(event.target as Node)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown, true);
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("wheel", preventBackgroundScroll, { passive: false, capture: true });
+    document.addEventListener("touchmove", preventBackgroundScroll, { passive: false, capture: true });
+    return () => {
+      document.removeEventListener("keydown", onKeyDown, true);
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("wheel", preventBackgroundScroll, true);
+      document.removeEventListener("touchmove", preventBackgroundScroll, true);
+      root.style.overflow = previousRootOverflow;
+      document.body.style.overflow = previousBodyOverflow;
+      document.body.style.paddingRight = previousPadding;
+      root.classList.remove("cart-panel-open");
+      setScrollLocked(false);
+      if (!document.querySelector(".checkout-overlay")) cartButton?.focus({ preventScroll: true });
+    };
+  }, [drawerOpen, checkoutOpen, closeDrawer, setScrollLocked]);
 
-  if (!drawerOpen) return null;
+  useEffect(() => {
+    // Removing the focused line (or Clear button) must not leave focus on body.
+    if (drawerOpen && !checkoutOpen && !panelRef.current?.contains(document.activeElement)) {
+      closeRef.current?.focus({ preventScroll: true });
+    }
+  }, [lines, drawerOpen, checkoutOpen]);
 
+  if (!drawerOpen || checkoutOpen) return null;
   const isEmpty = lines.length === 0;
+  const browse = (section: "tickets" | "experiences") => {
+    closeDrawer();
+    requestAnimationFrame(() => scrollToSection(section, 1.6));
+  };
 
   return (
-    <div
-      className="fixed inset-0 z-[25] pointer-events-none"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`${EVENT_NAME} merch cart drawer`}
-    >
-      {/* Dimmed click-away backdrop (below StickyCTA z-30 so Get Tickets stays unblocked) */}
-      <div
-        className="pointer-events-auto fixed inset-0 z-[25] bg-[#070B14]/72"
-        onClick={closeDrawer}
-        aria-hidden="true"
-      />
-
-      {/* Panel anchored above bottom StickyCTA so Get Tickets stays visible & clickable */}
-      <aside
-        className={`glass-lite glass-rim-amber pointer-events-auto fixed top-3 right-3 bottom-[76px] left-3 sm:left-auto sm:w-[376px] z-[45] flex flex-col rounded-[20px] bg-[#09101E]/95 p-4 sm:p-5 text-[#F5F7FA] shadow-2xl ${
-          reducedMotion ? "" : "transition-transform duration-200"
-        }`}
-      >
-        {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-white/15 pb-3.5">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-[#FFB347]/45 bg-[#FFB347]/15">
-              <ShoppingBag
-                className="h-4 w-4 text-[#FFB347]"
-                aria-hidden="true"
-              />
-            </div>
+    <div className="cart-drawer">
+      <div className="cart-backdrop" onClick={closeDrawer} aria-hidden="true" />
+      <div className="cart-drawer-viewport">
+        <aside
+          ref={panelRef}
+          className="cart-drawer-panel glass-lite glass-rim-amber"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cart-title"
+          aria-describedby="cart-demo-note"
+          data-lenis-prevent
+        >
+          <div className="cart-sheet-handle" aria-hidden="true"><span /></div>
+          <header className="cart-panel-header">
             <div>
-              <h2 className="headline-display text-2xl leading-none text-white">
-                MERCH CART
-              </h2>
-              <p className="mt-1 text-[10px] tracking-[0.12em] text-[#B6C4D8] uppercase">
-                Demo only, no real payment
-              </p>
+              <div className="cart-heading">
+                <h2 id="cart-title" className="headline-display">Your cart</h2>
+                <span className="cart-item-count">{totalCount} {totalCount === 1 ? "item" : "items"}</span>
+              </div>
+              <p id="cart-demo-note">Demo only, no real payment</p>
             </div>
-          </div>
+            <button ref={closeRef} type="button" className="cart-icon-button" onClick={closeDrawer} aria-label="Close cart">
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </header>
 
-          <button
-            type="button"
-            onClick={closeDrawer}
-            className="cursor-pointer rounded-lg p-1.5 text-[#B6C4D8] hover:bg-white/10 hover:text-white"
-            aria-label="Close merch cart"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-
-        {/* Scrollable body */}
-        <div className="my-3 flex-1 overflow-y-auto pr-1">
-          {isEmpty ? (
-            <div className="flex h-full min-h-[160px] flex-col items-center justify-center text-center">
-              <ShoppingBag
-                className="mb-2.5 h-8 w-8 text-[#7E90A8]"
-                aria-hidden="true"
-              />
-              <p className="text-sm font-medium text-[#D8E2F0]">
-                Your cart is empty.
-              </p>
-              <p className="mt-1 text-xs text-[#7E90A8]">
-                Tap Add on any merch item or drop one into the saddlebag.
-              </p>
-            </div>
-          ) : (
-            <ul className="divide-y divide-white/10">
-              {lines.map(({ item, qty, lineTotalInr }) => (
-                <li
-                  key={item.id}
-                  className="flex items-center justify-between gap-2.5 py-3"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-display-clean text-lg leading-tight text-white">
-                      {item.name}
-                    </p>
-                    <p className="mt-0.5 text-xs text-[#B6C4D8]">
-                      {item.priceLabel} each
-                    </p>
-                  </div>
-
-                  {/* Stepper */}
-                  <div className="flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-1.5 py-0.5">
-                    <button
-                      type="button"
-                      onClick={() => changeQty(item.id, -1)}
-                      className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-white hover:bg-white/15 hover:text-[#FFB347]"
-                      aria-label={`Remove one ${item.name}`}
-                    >
-                      <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                    <span className="min-w-5 text-center text-xs font-bold text-white tabular-nums">
-                      {qty}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => changeQty(item.id, 1)}
-                      className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-white hover:bg-white/15 hover:text-[#FFB347]"
-                      aria-label={`Add one ${item.name}`}
-                    >
-                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-
-                  {/* Line subtotal + remove */}
-                  <div className="flex items-center gap-1.5">
-                    <span className="min-w-[62px] text-right text-xs font-bold text-[#FFB347] tabular-nums">
-                      {formatInr(lineTotalInr)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => removeItem(item.id)}
-                      className="cursor-pointer rounded p-1 text-[#7E90A8] hover:bg-white/10 hover:text-[#FF2E88]"
-                      aria-label={`Remove ${item.name} from cart`}
-                    >
-                      <X className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {/* Footer: Subtotal + Empty + Checkout */}
-        <div className="space-y-3 border-t border-white/15 pt-3.5">
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="block text-[10px] tracking-[0.16em] text-[#7E90A8] uppercase">
-                Subtotal ({totalCount} {totalCount === 1 ? "item" : "items"})
-              </span>
-              <span className="font-display-clean text-3xl text-[#FFB347] tabular-nums">
-                {formatInr(totalInr)}
-              </span>
-            </div>
-
-            {!isEmpty && (
-              <button
-                type="button"
-                onClick={clearCart}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#FF2E88]/45 bg-[#FF2E88]/10 px-3 py-1.5 text-[11px] font-semibold tracking-wider text-[#FF2E88] uppercase transition-colors hover:bg-[#FF2E88]/20"
-                aria-label="Clear merch cart"
-              >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Clear</span>
-              </button>
+          <div className="cart-panel-body">
+            {isEmpty ? (
+              <div className="cart-empty">
+                <ShoppingBag className="h-10 w-10 text-[#FFB347]" aria-hidden="true" />
+                <p>Your cart is empty</p>
+                <div className="cart-empty-actions">
+                  <button type="button" className="btn-amber" onClick={() => browse("tickets")}>Browse passes</button>
+                  <button type="button" className="cart-secondary-button" onClick={() => browse("experiences")}>Browse merch</button>
+                </div>
+              </div>
+            ) : (
+              <ul className="cart-lines">
+                {lines.map((line) => {
+                  const { id, item, qty, lineTotalInr } = line;
+                  const details = cartLineDetails(line);
+                  const accessibleName = `${item.name}${details ? ` (${details})` : ""}`;
+                  return (
+                    <li key={id} className="cart-line">
+                      <div className="cart-line-name">
+                        <h3 className="font-display-clean">{item.name}</h3>
+                        {details && <p className="cart-line-details">{details}</p>}
+                        <p className="cart-unit-price">{formatInr(item.priceInr)} each</p>
+                      </div>
+                      <div className="cart-line-stepper">
+                        <button type="button" onClick={() => changeQty(id, -1)} aria-label={`Remove one ${accessibleName}`}>
+                          <Minus className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                        <span className="tabular-nums">{qty}</span>
+                        <button type="button" onClick={() => changeQty(id, 1)} aria-label={`Add one ${accessibleName}`}>
+                          <Plus className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                      <span className="cart-line-price">{formatInr(lineTotalInr)}</span>
+                      <button type="button" className="cart-icon-button" onClick={() => removeItem(id)} aria-label={`Remove ${accessibleName} from cart`}>
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
           </div>
 
-          <button
-            type="button"
-            disabled={isEmpty}
-            onClick={openMerchCheckout}
-            className={`flex w-full items-center justify-center gap-2 rounded-[12px] px-5 py-3 text-xs sm:text-sm ${
-              isEmpty
-                ? "cursor-not-allowed border border-white/15 bg-white/5 text-[#7E90A8] opacity-60"
-                : "btn-amber cursor-pointer"
-            }`}
-          >
-            <span>CHECKOUT</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-      </aside>
+          <footer className="cart-panel-footer">
+            <div className="cart-subtotal-row">
+              <div><span>Subtotal</span><strong>{formatInr(totalInr)}</strong></div>
+              {!isEmpty && <button type="button" className="cart-secondary-button" onClick={clearCart} aria-label="Clear cart">Clear</button>}
+            </div>
+            <button type="button" disabled={isEmpty} onClick={openCheckout} className={`cart-checkout-button ${isEmpty ? "" : "btn-amber"}`}>
+              Checkout <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </footer>
+        </aside>
+      </div>
     </div>
   );
 }

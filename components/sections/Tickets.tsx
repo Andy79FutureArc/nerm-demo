@@ -2,14 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
-import { EVENT_NAME, TICKET_TIERS, type TicketTier } from "@/lib/constants";
+import { EVENT_NAME, TICKET_TIERS, type PassAudience, type PassDay } from "@/lib/constants";
 import { useSmoothScroll } from "@/components/SmoothScroll";
 
-interface TicketsProps {
-  onBuyPass: (tier: TicketTier) => void;
-}
+import { useCart } from "@/components/CartProvider";
 
-export default function Tickets({ onBuyPass }: TicketsProps) {
+export default function Tickets() {
+  const { addPass, openDrawer } = useCart();
+  const [audience, setAudience] = useState<PassAudience>("Rider");
+  const [day, setDay] = useState<PassDay>("Day 1");
+  const vip = TICKET_TIERS.find((tier) => tier.id === "vip")!;
   const { reducedMotion } = useSmoothScroll();
   const [finePointer, setFinePointer] = useState(false);
   const [tilts, setTilts] = useState<Record<string, { rx: number; ry: number }>>(
@@ -63,12 +65,36 @@ export default function Tickets({ onBuyPass }: TicketsProps) {
           </p>
         </div>
 
-        {/* 3 Ticket-Stub Glass Pass Cards (3 cards + Nav = 4 glass elements max) */}
+        <div className="ticket-audience-toggle glass-lite" role="tablist" aria-label="Pass audience">
+          {(["Rider", "Public"] as const).map((option, index) => <button
+            key={option} type="button" role="tab" id={`ticket-tab-${option}`}
+            aria-controls={`ticket-panel-${option}`} aria-selected={audience === option}
+            tabIndex={audience === option ? 0 : -1}
+            onClick={() => setAudience(option)}
+            onKeyDown={(event) => {
+              if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+              event.preventDefault();
+              const next = event.key === "Home" ? "Rider" : event.key === "End" ? "Public" : index === 0 ? "Public" : "Rider";
+              setAudience(next);
+              document.getElementById(`ticket-tab-${next}`)?.focus({ preventScroll: true });
+            }}
+          >{option === "Rider" ? "Riders" : "General public"}</button>)}
+        </div>
+
+        {/* Both panels reserve the same space, so tab changes never move the page. */}
+        <div className="ticket-audience-panels">
+        {(["Rider", "Public"] as const).map((panelAudience) => <div
+          key={panelAudience} id={`ticket-panel-${panelAudience}`} role="tabpanel"
+          aria-labelledby={`ticket-tab-${panelAudience}`} aria-hidden={audience !== panelAudience}
+          inert={audience !== panelAudience} className="ticket-audience-panel"
+          style={{ visibility: audience === panelAudience ? "visible" : "hidden" }}
+        >
         <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-3 lg:items-center">
-          {TICKET_TIERS.map((tier) => {
+          {TICKET_TIERS.filter((tier) => tier.audience === panelAudience || (panelAudience === "Rider" && tier.id === "vip")).map((tier) => {
             const tilt = tilts[tier.id] ?? { rx: 0, ry: 0 };
             return (
               <article
+                data-pass-id={tier.id}
                 key={tier.id}
                 onMouseMove={(e) => handleMouseMove(e, tier.id)}
                 onMouseLeave={() => handleMouseLeave(tier.id)}
@@ -110,6 +136,7 @@ export default function Tickets({ onBuyPass }: TicketsProps) {
                   <h3 className="headline-display text-3xl sm:text-4xl text-white">
                     {tier.name}
                   </h3>
+                  {tier.id === "vip" && <p className="mt-2 text-xs text-[#D8E2F0]">VIP, open to everyone</p>}
 
                   <p className="mt-2 font-display-clean text-4xl sm:text-5xl italic text-white">
                     {tier.priceFormatted}
@@ -134,9 +161,15 @@ export default function Tickets({ onBuyPass }: TicketsProps) {
                 </div>
 
                 <div className="mt-7 pr-6">
+                  {tier.id === "public-day" && <label className="mb-4 block text-sm text-[#D8E2F0]">
+                    Select day
+                    <select aria-label="Day Pass day" value={day} onChange={(event) => setDay(event.target.value as PassDay)} className="ticket-day-select">
+                      {(["Day 1", "Day 2", "Day 3"] as const).map((day) => <option key={day}>{day}</option>)}
+                    </select>
+                  </label>}
                   <button
                     type="button"
-                    onClick={() => onBuyPass(tier)}
+                    onClick={() => { addPass(tier.id, panelAudience, tier.id === "public-day" ? day : undefined); openDrawer(); }}
                     className="btn-amber flex w-full cursor-pointer items-center justify-center gap-2 rounded-[12px] px-6 py-3.5 text-sm"
                   >
                     <span>BUY PASS</span>
@@ -146,6 +179,19 @@ export default function Tickets({ onBuyPass }: TicketsProps) {
               </article>
             );
           })}
+        </div>
+
+        {panelAudience === "Public" && <article className="ticket-vip-strip glass-lite glass-rim-teal">
+          <div>
+            <h3 className="headline-display text-3xl text-white">VIP, open to everyone</h3>
+            <p className="mt-2 font-display-clean text-4xl italic">{vip.priceFormatted}</p>
+          </div>
+          <ul className="space-y-3">
+            {vip.features.map((feature) => <li key={feature} className="flex items-start gap-2.5 text-xs font-medium tracking-[0.12em] text-[#E2E8F0] uppercase"><Check className="h-4 w-4 shrink-0" aria-hidden="true" />{feature}</li>)}
+          </ul>
+          <button type="button" className="btn-amber flex items-center justify-center gap-2 rounded-[12px] px-6 py-3.5 text-sm" onClick={() => { addPass(vip.id, "Public"); openDrawer(); }}>BUY PASS <ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
+        </article>}
+        </div>)}
         </div>
 
         {/* Bottom trust line matching 06-tickets.png */}

@@ -4,33 +4,88 @@ import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
+  CalendarClock,
   CheckCircle2,
   CreditCard,
-  Minus,
-  Plus,
   Smartphone,
   X,
 } from "lucide-react";
 import {
   CLUB_PATCHES,
   EVENT_NAME,
-  TICKET_TIERS,
-  type TicketTier,
+  EVENT_START_DATE,
+  RESERVATION_DAYS,
 } from "@/lib/constants";
-import type { CartLine } from "./CartProvider";
+import { cartLineDetails, type CartLine } from "@/lib/cart";
 
 interface CheckoutModalProps {
-  tier: TicketTier | null;
-  merchMode?: boolean;
-  merchLines?: CartLine[];
-  merchTotalInr?: number;
-  onMerchSuccess?: () => void;
+  lines: CartLine[];
+  totalInr: number;
+  onSuccess: () => void;
   onClose: () => void;
 }
 
-interface MerchOrderSnapshot {
+interface OrderSnapshot {
   lines: CartLine[];
   totalInr: number;
+}
+
+function OrderLines({ lines }: { lines: CartLine[] }) {
+  return <ul className="divide-y divide-white/10">
+    {lines.map((line) => <li key={line.id} className="flex items-start justify-between gap-3 py-2">
+      <span className="min-w-0 text-white">{line.qty}× {line.item.name}
+        {line.kind === "pass" && <span className="mt-1 block text-[#2EE6D6]">{cartLineDetails(line)}</span>}
+      </span>
+      <span className="shrink-0 font-semibold text-[#FFB347]">₹ {line.lineTotalInr.toLocaleString("en-IN")}</span>
+    </li>)}
+  </ul>;
+}
+
+interface ReservationDeadline {
+  payByFormatted: string;
+  cappedToEventDate: boolean;
+}
+
+function isRealEventDate(value: string): boolean {
+  if (!value || value.includes("TBC")) return false;
+  return !Number.isNaN(Date.parse(value));
+}
+
+function formatReadableDate(date: Date): string {
+  return date.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function computeReservationDeadline(): ReservationDeadline {
+  const now = new Date();
+  const payBy = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + RESERVATION_DAYS
+  );
+
+  if (isRealEventDate(EVENT_START_DATE)) {
+    const eventDate = new Date(EVENT_START_DATE);
+    const eventDay = new Date(
+      eventDate.getFullYear(),
+      eventDate.getMonth(),
+      eventDate.getDate()
+    );
+    if (payBy.getTime() >= eventDay.getTime()) {
+      return {
+        payByFormatted: formatReadableDate(eventDay),
+        cappedToEventDate: true,
+      };
+    }
+  }
+
+  return {
+    payByFormatted: formatReadableDate(payBy),
+    cappedToEventDate: false,
+  };
 }
 
 function SampleQrGraphic() {
@@ -85,103 +140,75 @@ function SampleQrGraphic() {
 
 /**
  * Fake checkout modal for the pitch demo.
- * Supports ticket passes (unchanged) and merch orders from the shared cart.
- * Clearly labelled "DEMO: no payment is taken" / "Demo only, no real payment"
- * and stores zero data.
+ * Supports ticket passes ("Pay now" or "Reserve now, pay within RESERVATION_DAYS days")
+ * and merch orders from the shared cart. Stores zero data.
  */
-export default function CheckoutModal({
-  tier,
-  merchMode = false,
-  merchLines = [],
-  merchTotalInr = 0,
-  onMerchSuccess,
-  onClose,
-}: CheckoutModalProps) {
-  const isMerch = merchMode && !tier;
-  const isOpen = Boolean(tier || isMerch);
-
-  const [selectedTierId, setSelectedTierId] = useState<TicketTier["id"]>(
-    tier?.id ?? "rider-camping"
+export default function CheckoutModal({ lines, totalInr, onSuccess, onClose }: CheckoutModalProps) {
+  const [bookingMode, setBookingMode] = useState<"pay-now" | "reserve">(
+    "pay-now"
   );
   const [riderName, setRiderName] = useState("");
   const [clubName, setClubName] = useState("Independent Rider");
-  const [quantity, setQuantity] = useState(1);
   const [paymentTab, setPaymentTab] = useState<"upi" | "card">("upi");
   const [upiId, setUpiId] = useState("");
   const [confirmedRef, setConfirmedRef] = useState<string | null>(null);
-  const [confirmedMerch, setConfirmedMerch] =
-    useState<MerchOrderSnapshot | null>(null);
-
-  // Reset transient form state whenever modal opens for a ticket tier or merch order
-  useEffect(() => {
-    if (!isOpen) return;
-    if (tier) {
-      setSelectedTierId(tier.id);
-    }
-    setRiderName("");
-    setClubName("Independent Rider");
-    setQuantity(1);
-    setPaymentTab("upi");
-    setUpiId("");
-    setConfirmedRef(null);
-    setConfirmedMerch(null);
-  }, [isOpen, tier]);
+  const [confirmedOrder, setConfirmedOrder] =
+    useState<OrderSnapshot | null>(null);
+  const [confirmedDeadline, setConfirmedDeadline] =
+    useState<ReservationDeadline | null>(null);
 
   useEffect(() => {
-    if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, onClose]);
+  }, [onClose]);
 
-  if (!isOpen) return null;
-
-  const activeTier =
-    TICKET_TIERS.find((t) => t.id === selectedTierId) ?? TICKET_TIERS[0];
-  const ticketTotalInr = activeTier.priceInr * quantity;
-  const displayTotalInr = isMerch ? merchTotalInr : ticketTotalInr;
-  const formattedTotal = `₹ ${displayTotalInr.toLocaleString("en-IN")}`;
-  const merchItemCount = merchLines.reduce((sum, l) => sum + l.qty, 0);
+  const orderLines = confirmedOrder?.lines ?? lines;
+  const hasPasses = orderLines.some((line) => line.kind === "pass");
+  const formattedTotal = `₹ ${(confirmedOrder?.totalInr ?? totalInr).toLocaleString("en-IN")}`;
+  const itemCount = orderLines.reduce((sum, line) => sum + line.qty, 0);
+  const isReserve = hasPasses && bookingMode === "reserve";
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isMerch && merchLines.length === 0) return;
-
+    if (lines.length === 0) return;
     const code = Math.floor(1000 + Math.random() * 9000);
-    if (isMerch) {
-      setConfirmedMerch({
-        lines: merchLines.map((l) => ({ ...l })),
-        totalInr: merchTotalInr,
-      });
-      setConfirmedRef(`DEMO-${code}`);
-      onMerchSuccess?.();
-      return;
+    setConfirmedOrder({ lines: lines.map((line) => ({ ...line })), totalInr });
+    if (isReserve) {
+      setConfirmedDeadline(computeReservationDeadline());
+    } else {
+      setConfirmedDeadline(null);
     }
 
     setConfirmedRef(`DEMO-${code}`);
+    onSuccess();
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[55] flex items-center justify-center bg-[#070B14]/82 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="checkout-modal-title"
-      onClick={onClose}
-    >
+    <>
+      {/* Dimmed backdrop below StickyCTA (z-30) so the sticky ticket button stays uncovered */}
       <div
-        className="glass glass-rim-amber relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-[22px] p-6 sm:p-7 text-[#F5F7FA]"
-        onClick={(e) => e.stopPropagation()}
+        className="fixed inset-0 z-[25] bg-[#070B14]/82"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+      <div
+        className="checkout-overlay pointer-events-none fixed inset-0 z-[55] flex items-center justify-center p-3 pb-20 sm:p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="checkout-modal-title"
       >
+        <div
+          className="checkout-panel pointer-events-auto glass glass-rim-amber relative max-h-[calc(100dvh-96px)] sm:max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-[22px] p-5 sm:p-7 text-[#F5F7FA]"
+          onClick={(e) => e.stopPropagation()}
+        >
         {/* Prominent Demo Notice Banner */}
         <div className="mb-4 flex items-center justify-between gap-3 rounded-[12px] border border-[#FFB347]/50 bg-[#FFB347]/15 px-3.5 py-2 text-[11px] font-bold tracking-[0.14em] text-[#FFB347] uppercase">
           <span className="inline-flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {isMerch
-              ? "DEMO: no payment is taken · Demo only, no real payment"
-              : "DEMO: no payment is taken"}
+            DEMO: no payment is taken
           </span>
           <button
             type="button"
@@ -200,60 +227,53 @@ export default function CheckoutModal({
                 id="checkout-modal-title"
                 className="headline-display text-3xl sm:text-4xl text-white"
               >
-                {isMerch ? `${EVENT_NAME} · MERCH CHECKOUT` : `${EVENT_NAME} · PASS CHECKOUT`}
+                {`${EVENT_NAME} · ${hasPasses ? "PASS" : "MERCH"} CHECKOUT`}
               </h2>
               <p className="mt-1 text-[11px] tracking-[0.14em] text-[#B6C4D8] uppercase">
                 Demo only, no real payment · No data stored
               </p>
             </div>
 
-            {isMerch ? (
-              <div className="space-y-2 rounded-[14px] border border-white/15 bg-white/5 p-3.5 text-xs">
-                <p className="text-[10px] font-semibold tracking-[0.16em] text-[#2EE6D6] uppercase">
-                  Order Lines ({merchItemCount} items)
-                </p>
-                <ul className="divide-y divide-white/10">
-                  {merchLines.map(({ item, qty, lineTotalInr }) => (
-                    <li
-                      key={item.id}
-                      className="flex items-center justify-between gap-2 py-2"
-                    >
-                      <span className="text-white">
-                        {qty}× {item.name}
-                      </span>
-                      <span className="font-semibold text-[#FFB347] tabular-nums">
-                        ₹ {lineTotalInr.toLocaleString("en-IN")}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : (
-              /* Ticket Tier Selector (unchanged) */
-              <div className="grid grid-cols-3 gap-2">
-                {TICKET_TIERS.map((t) => {
-                  const selected = t.id === activeTier.id;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setSelectedTierId(t.id)}
-                      className={`cursor-pointer rounded-[12px] border px-2.5 py-2 text-left transition-colors ${
-                        selected
-                          ? "border-[#FFB347] bg-[#FFB347]/15 text-white"
-                          : "border-white/15 bg-white/5 text-[#B6C4D8] hover:border-white/30"
-                      }`}
-                    >
-                      <span className="block font-display-clean text-sm tracking-wider">
-                        {t.name}
-                      </span>
-                      <span className="block text-xs font-semibold text-[#FFB347]">
-                        {t.priceFormatted}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="space-y-2 rounded-[14px] border border-white/15 bg-white/5 p-3.5 text-xs">
+              <p className="text-[10px] font-semibold tracking-[0.16em] text-[#2EE6D6] uppercase">Order summary ({itemCount} items)</p>
+              <OrderLines lines={orderLines} />
+            </div>
+            {hasPasses && (
+              <>
+                {/* Ticket Payment Option: Pay now vs Reserve now, pay within RESERVATION_DAYS days */}
+                <div
+                  className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+                  role="radiogroup"
+                  aria-label="Booking option"
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={bookingMode === "pay-now"}
+                    onClick={() => setBookingMode("pay-now")}
+                    className={`cursor-pointer rounded-[12px] border px-3 py-2.5 text-left text-xs font-semibold tracking-wide transition-colors ${
+                      bookingMode === "pay-now"
+                        ? "border-[#2EE6D6] bg-[#2EE6D6]/15 text-white"
+                        : "border-white/15 bg-white/5 text-[#B6C4D8] hover:border-white/30"
+                    }`}
+                  >
+                    Pay now
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={bookingMode === "reserve"}
+                    onClick={() => setBookingMode("reserve")}
+                    className={`cursor-pointer rounded-[12px] border px-3 py-2.5 text-left text-xs font-semibold tracking-wide transition-colors ${
+                      bookingMode === "reserve"
+                        ? "border-[#FFB347] bg-[#FFB347]/15 text-white"
+                        : "border-white/15 bg-white/5 text-[#B6C4D8] hover:border-white/30"
+                    }`}
+                  >
+                    Reserve now, pay within {RESERVATION_DAYS} days
+                  </button>
+                </div>
+              </>
             )}
 
             {/* Rider Name */}
@@ -277,11 +297,9 @@ export default function CheckoutModal({
 
             {/* Club Dropdown (& Quantity for tickets only) */}
             <div
-              className={`grid grid-cols-1 gap-3 ${
-                isMerch ? "" : "sm:grid-cols-3"
-              }`}
+              className="grid grid-cols-1 gap-3"
             >
-              <div className={isMerch ? "" : "sm:col-span-2"}>
+              <div >
                 <label
                   htmlFor="checkout-club"
                   className="block text-[11px] font-semibold tracking-[0.16em] text-[#D8E2F0] uppercase"
@@ -303,123 +321,108 @@ export default function CheckoutModal({
                 </select>
               </div>
 
-              {!isMerch && (
-                <div>
-                  <span className="block text-[11px] font-semibold tracking-[0.16em] text-[#D8E2F0] uppercase">
-                    Quantity
-                  </span>
-                  <div className="mt-1.5 flex h-[42px] items-center justify-between rounded-[12px] border border-white/20 bg-[#070B14]/75 px-2">
-                    <button
-                      type="button"
-                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                      className="cursor-pointer rounded p-1 text-[#B6C4D8] hover:text-white"
-                      aria-label="Decrease quantity"
-                    >
-                      <Minus className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                    <span className="font-display-clean text-xl text-white">
-                      {quantity}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setQuantity((q) => Math.min(5, q + 1))}
-                      className="cursor-pointer rounded p-1 text-[#B6C4D8] hover:text-white"
-                      aria-label="Increase quantity"
-                    >
-                      <Plus className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-              )}
             </div>
 
-            {/* UPI / Card Tabs */}
-            <div className="space-y-3 rounded-[14px] border border-white/15 bg-white/5 p-3.5">
-              <div className="grid grid-cols-2 gap-2" role="tablist">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={paymentTab === "upi"}
-                  onClick={() => setPaymentTab("upi")}
-                  className={`flex cursor-pointer items-center justify-center gap-2 rounded-[10px] py-2 text-xs font-semibold tracking-[0.14em] uppercase transition-colors ${
-                    paymentTab === "upi"
-                      ? "bg-[#2EE6D6]/20 text-[#2EE6D6] border border-[#2EE6D6]/60"
-                      : "text-[#B6C4D8] hover:text-white border border-transparent"
-                  }`}
-                >
-                  <Smartphone className="h-4 w-4" aria-hidden="true" />
-                  <span>UPI</span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={paymentTab === "card"}
-                  onClick={() => setPaymentTab("card")}
-                  className={`flex cursor-pointer items-center justify-center gap-2 rounded-[10px] py-2 text-xs font-semibold tracking-[0.14em] uppercase transition-colors ${
-                    paymentTab === "card"
-                      ? "bg-[#2EE6D6]/20 text-[#2EE6D6] border border-[#2EE6D6]/60"
-                      : "text-[#B6C4D8] hover:text-white border border-transparent"
-                  }`}
-                >
-                  <CreditCard className="h-4 w-4" aria-hidden="true" />
-                  <span>Card</span>
-                </button>
+            {/* UPI / Card Tabs for Pay now, or Placeholder Reserve Notice */}
+            {isReserve ? (
+              <div className="space-y-1.5 rounded-[14px] border border-[#FFB347]/35 bg-[#FFB347]/10 p-3.5 text-xs text-[#E2E8F0]">
+                <p className="flex items-center gap-2 font-semibold text-[#FFB347]">
+                  <CalendarClock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  Reserve now, pay within {RESERVATION_DAYS} days
+                </p>
+                <p className="text-[11px] text-[#B6C4D8]">
+                  Unpaid reservations are released after the deadline [POLICY TBC]
+                </p>
+                <p className="text-[11px] text-[#7E90A8]">
+                  [PAYMENT INSTRUCTIONS TBC]
+                </p>
               </div>
+            ) : (
+              <div className="space-y-3 rounded-[14px] border border-white/15 bg-white/5 p-3.5">
+                <div className="grid grid-cols-2 gap-2" role="tablist">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={paymentTab === "upi"}
+                    onClick={() => setPaymentTab("upi")}
+                    className={`flex cursor-pointer items-center justify-center gap-2 rounded-[10px] py-2 text-xs font-semibold tracking-[0.14em] uppercase transition-colors ${
+                      paymentTab === "upi"
+                        ? "bg-[#2EE6D6]/20 text-[#2EE6D6] border border-[#2EE6D6]/60"
+                        : "text-[#B6C4D8] hover:text-white border border-transparent"
+                    }`}
+                  >
+                    <Smartphone className="h-4 w-4" aria-hidden="true" />
+                    <span>UPI</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={paymentTab === "card"}
+                    onClick={() => setPaymentTab("card")}
+                    className={`flex cursor-pointer items-center justify-center gap-2 rounded-[10px] py-2 text-xs font-semibold tracking-[0.14em] uppercase transition-colors ${
+                      paymentTab === "card"
+                        ? "bg-[#2EE6D6]/20 text-[#2EE6D6] border border-[#2EE6D6]/60"
+                        : "text-[#B6C4D8] hover:text-white border border-transparent"
+                    }`}
+                  >
+                    <CreditCard className="h-4 w-4" aria-hidden="true" />
+                    <span>Card</span>
+                  </button>
+                </div>
 
-              {paymentTab === "upi" ? (
-                <div className="space-y-2">
-                  <input
-                    type="text"
-                    value={upiId}
-                    onChange={(e) => setUpiId(e.target.value)}
-                    placeholder="sample-rider@upi (demo only)"
-                    className="w-full rounded-[10px] border border-white/15 bg-[#070B14]/75 px-3 py-2 text-xs text-white placeholder:text-[#7E90A8] focus:border-[#2EE6D6] focus:outline-none"
-                  />
-                  <div className="flex gap-2 text-[10px] tracking-wider text-[#B6C4D8] uppercase">
-                    {["GPay", "PhonePe", "Paytm"].map((app) => (
-                      <span
-                        key={app}
-                        className="rounded-md border border-white/15 bg-white/5 px-2.5 py-1"
-                      >
-                        {app}
-                      </span>
-                    ))}
+                {paymentTab === "upi" ? (
+                  <div className="space-y-2">
+                    <input
+                      type="text"
+                      value={upiId}
+                      onChange={(e) => setUpiId(e.target.value)}
+                      placeholder="sample-rider@upi (demo only)"
+                      className="w-full rounded-[10px] border border-white/15 bg-[#070B14]/75 px-3 py-2 text-xs text-white placeholder:text-[#7E90A8] focus:border-[#2EE6D6] focus:outline-none"
+                    />
+                    <div className="flex gap-2 text-[10px] tracking-wider text-[#B6C4D8] uppercase">
+                      {["GPay", "PhonePe", "Paytm"].map((app) => (
+                        <span
+                          key={app}
+                          className="rounded-md border border-white/15 bg-white/5 px-2.5 py-1"
+                        >
+                          {app}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    readOnly
-                    value="4000 •••• •••• 0000 (DEMO)"
-                    aria-label="Sample card number"
-                    className="col-span-2 rounded-[10px] border border-white/15 bg-[#070B14]/75 px-3 py-2 text-xs text-[#B6C4D8]"
-                  />
-                  <input
-                    type="text"
-                    readOnly
-                    value="MM / YY"
-                    aria-label="Sample expiry"
-                    className="rounded-[10px] border border-white/15 bg-[#070B14]/75 px-3 py-2 text-xs text-[#B6C4D8]"
-                  />
-                  <input
-                    type="text"
-                    readOnly
-                    value="CVV"
-                    aria-label="Sample CVV"
-                    className="rounded-[10px] border border-white/15 bg-[#070B14]/75 px-3 py-2 text-xs text-[#B6C4D8]"
-                  />
-                </div>
-              )}
-            </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      readOnly
+                      value="4000 •••• •••• 0000 (DEMO)"
+                      aria-label="Sample card number"
+                      className="col-span-2 rounded-[10px] border border-white/15 bg-[#070B14]/75 px-3 py-2 text-xs text-[#B6C4D8]"
+                    />
+                    <input
+                      type="text"
+                      readOnly
+                      value="MM / YY"
+                      aria-label="Sample expiry"
+                      className="rounded-[10px] border border-white/15 bg-[#070B14]/75 px-3 py-2 text-xs text-[#B6C4D8]"
+                    />
+                    <input
+                      type="text"
+                      readOnly
+                      value="CVV"
+                      aria-label="Sample CVV"
+                      className="rounded-[10px] border border-white/15 bg-[#070B14]/75 px-3 py-2 text-xs text-[#B6C4D8]"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Total + Submit */}
-            <div className="flex items-center justify-between border-t border-white/15 pt-4">
+            <div className="checkout-total flex items-center justify-between gap-3 border-t border-white/15 pt-4">
               <div>
                 <span className="block text-[10px] tracking-[0.16em] text-[#B6C4D8] uppercase">
-                  {isMerch
-                    ? `Sample Total (${merchItemCount} items)`
-                    : `Sample Total (${quantity}× ${activeTier.name})`}
+                  {`Sample Total (${itemCount} items)`}
                 </span>
                 <span className="font-display-clean text-3xl text-[#FFB347]">
                   {formattedTotal}
@@ -430,13 +433,15 @@ export default function CheckoutModal({
                 type="submit"
                 className="btn-amber inline-flex cursor-pointer items-center gap-2 rounded-[12px] px-5 py-3 text-xs sm:text-sm"
               >
-                <span>{isMerch ? "PREVIEW ORDER" : "PREVIEW PASS"}</span>
+                <span>
+                  {isReserve ? "RESERVE PASS" : hasPasses ? "PREVIEW PASS" : "PREVIEW ORDER"}
+                </span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </form>
         ) : (
-          <div className="space-y-5 text-center">
+          <div className="space-y-4 text-center">
             <div className="flex flex-col items-center gap-2">
               <CheckCircle2
                 className="h-10 w-10 text-[#2EE6D6]"
@@ -446,13 +451,12 @@ export default function CheckoutModal({
                 id="checkout-modal-title"
                 className="headline-display text-3xl sm:text-4xl text-white"
               >
-                {confirmedMerch
-                  ? `${EVENT_NAME} · SAMPLE ORDER CONFIRMED`
-                  : `${EVENT_NAME} · SAMPLE PASS PREVIEW`}
+                {`${EVENT_NAME} · ${confirmedDeadline ? "SAMPLE RESERVATION" : hasPasses ? "SAMPLE PASS PREVIEW" : "SAMPLE ORDER CONFIRMED"}`}
               </h2>
               <p className="text-[11px] font-semibold tracking-[0.16em] text-[#FFB347] uppercase">
-                DEMO: no payment is taken · Demo only, no real payment · Nothing
-                stored
+                {confirmedDeadline
+                  ? "Demo only: no ticket is held and no payment or reminder is sent."
+                  : "DEMO: no payment is taken · Demo only, no real payment · Nothing stored"}
               </p>
             </div>
 
@@ -474,35 +478,32 @@ export default function CheckoutModal({
                 <span className="text-[#E2E8F0]">{clubName}</span>
               </p>
 
-              {confirmedMerch ? (
-                <>
-                  <div className="border-t border-white/10 pt-2 space-y-1">
-                    {confirmedMerch.lines.map(({ item, qty, lineTotalInr }) => (
-                      <p key={item.id} className="flex justify-between">
-                        <span className="text-[#D8E2F0]">
-                          {qty}× {item.name}
-                        </span>
-                        <span className="text-[#FFB347] tabular-nums">
-                          ₹ {lineTotalInr.toLocaleString("en-IN")}
+              <OrderLines lines={orderLines} />
+              <p className="flex justify-between border-t border-white/10 pt-2 font-semibold">
+                <span className="text-[#7E90A8] uppercase">Total</span>
+                <span className="text-[#FFB347]">{formattedTotal}</span>
+              </p>
+                  {confirmedDeadline && (
+                    <>
+                      <p className="flex justify-between border-t border-white/10 pt-1.5">
+                        <span className="text-[#7E90A8] uppercase">Pay by</span>
+                        <span className="font-bold text-[#2EE6D6]">
+                          {confirmedDeadline.payByFormatted}
                         </span>
                       </p>
-                    ))}
-                  </div>
-                  <p className="flex justify-between border-t border-white/10 pt-1.5 font-semibold">
-                    <span className="text-[#7E90A8] uppercase">Total</span>
-                    <span className="text-[#FFB347] tabular-nums">
-                      ₹ {confirmedMerch.totalInr.toLocaleString("en-IN")}
-                    </span>
-                  </p>
-                </>
-              ) : (
-                <p className="flex justify-between">
-                  <span className="text-[#7E90A8] uppercase">Pass</span>
-                  <span className="text-[#FFB347]">
-                    {quantity}× {activeTier.name} ({formattedTotal})
-                  </span>
-                </p>
-              )}
+                      {confirmedDeadline.cappedToEventDate && (
+                        <p className="text-[11px] text-[#FFB347]">
+                          Deadline set to the event date because {RESERVATION_DAYS} days would fall on or after it.
+                        </p>
+                      )}
+                      <p className="text-[11px] text-[#B6C4D8]">
+                        Unpaid reservations are released after the deadline [POLICY TBC]
+                      </p>
+                      <p className="text-[11px] text-[#7E90A8]">
+                        [PAYMENT INSTRUCTIONS TBC]
+                      </p>
+                    </>
+                  )}
             </div>
 
             <button
@@ -514,7 +515,8 @@ export default function CheckoutModal({
             </button>
           </div>
         )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
