@@ -87,7 +87,7 @@ function BackgroundLayerItem({
 export default function BackgroundLayers() {
   const containerRef = useRef<HTMLDivElement>(null);
   const { reducedMotion } = useSmoothScroll();
-  const framesActive = USE_FRAMES && FRAME_COUNT > 0 && !reducedMotion;
+  const framesActive = USE_FRAMES && FRAME_COUNT > 0;
 
   useGSAP(
     () => {

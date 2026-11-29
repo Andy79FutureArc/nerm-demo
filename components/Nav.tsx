@@ -12,6 +12,7 @@ import {
   type SectionId,
 } from "@/lib/constants";
 import BrandLogo from "./BrandLogo";
+import BackgroundBrightness from "./BackgroundBrightness";
 import { useSmoothScroll } from "./SmoothScroll";
 import { useCart } from "./CartProvider";
 
@@ -110,7 +111,7 @@ export default function Nav() {
                     className={`relative cursor-pointer px-1.5 py-2 text-xs font-medium tracking-[0.14em] uppercase transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2EE6D6] ${
                       isActive
                         ? "text-white font-semibold"
-                        : "text-[#B6C4D8] hover:text-white"
+                        : "text-[var(--text-secondary)] hover:text-white"
                     }`}
                     aria-current={isActive ? "true" : undefined}
                   >
@@ -129,6 +130,7 @@ export default function Nav() {
 
           {/* Right: Compact Cart chip + Amber GET TICKETS CTA + mobile hamburger */}
           <div className="flex items-center gap-2 sm:gap-2.5">
+            <BackgroundBrightness />
             <button
               type="button"
               onClick={openDrawer}
