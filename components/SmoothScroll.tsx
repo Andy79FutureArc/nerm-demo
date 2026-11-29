@@ -19,6 +19,7 @@ interface SmoothScrollContextValue {
   scrollToSection: (sectionId: SectionId, duration?: number) => void;
   getVelocity: () => number;
   reducedMotion: boolean;
+  setScrollLocked: (locked: boolean) => void;
   scrollVelocity: number;
   activeSection: SectionId;
   setActiveSection: (id: SectionId) => void;
@@ -28,6 +29,7 @@ const SmoothScrollContext = createContext<SmoothScrollContextValue>({
   scrollToSection: () => {},
   getVelocity: () => 0,
   reducedMotion: false,
+  setScrollLocked: () => {},
   scrollVelocity: 0,
   activeSection: "hero",
   setActiveSection: () => {},
@@ -111,6 +113,11 @@ export default function SmoothScroll({
     [reducedMotion]
   );
 
+  const setScrollLocked = useCallback((locked: boolean) => {
+    if (locked) lenisRef.current?.stop();
+    else lenisRef.current?.start();
+  }, []);
+
   const getVelocity = useCallback(() => {
     return lenisRef.current?.velocity ?? 0;
   }, []);
@@ -121,6 +128,7 @@ export default function SmoothScroll({
         scrollToSection,
         getVelocity,
         reducedMotion,
+        setScrollLocked,
         scrollVelocity,
         activeSection,
         setActiveSection,

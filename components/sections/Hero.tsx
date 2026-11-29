@@ -104,7 +104,7 @@ export default function Hero() {
         {/* Concept preview badge per Pitch Tip #2 */}
         <div
           data-hero-reveal
-          className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#070B14]/65 px-3 py-1 text-[10px] font-medium tracking-[0.2em] text-[#B6C4D8] uppercase"
+          className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/25 bg-[rgba(7,11,20,var(--glass-lite-bg-opacity))] px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.14em] text-[var(--text-secondary)] uppercase shadow-lg"
         >
           <span className="h-1.5 w-1.5 rounded-full bg-[#FFB347]" />
           Concept Preview · Content is Placeholder
@@ -113,7 +113,7 @@ export default function Hero() {
         {/* Main display headline matching 01-hero.png */}
         <h1
           data-hero-reveal
-          className="headline-display text-[56px] sm:text-[78px] lg:text-[96px] text-white"
+          className="hero-copy-scrim headline-display text-[56px] sm:text-[78px] lg:text-[96px] text-white"
         >
           <span className="block">{EVENT_SHORT_TOP}</span>
           <span className="block">{EVENT_SHORT_BOTTOM}</span>
@@ -123,7 +123,7 @@ export default function Hero() {
 
         <p
           data-hero-reveal
-          className="mt-5 max-w-xl text-xs sm:text-sm font-medium leading-relaxed tracking-[0.2em] text-[#D8E2F0] uppercase"
+          className="hero-copy-scrim mt-5 max-w-xl text-xs sm:text-sm font-medium leading-relaxed tracking-[0.2em] text-[#D8E2F0] uppercase"
         >
           {EVENT_TAGLINE}
         </p>
@@ -131,7 +131,7 @@ export default function Hero() {
         {/* Event dates & venue placeholders */}
         <div
           data-hero-reveal
-          className="mt-4 flex flex-wrap items-center gap-3 text-[11px] font-semibold tracking-[0.16em] text-[#FFB347] uppercase"
+          className="hero-copy-scrim mt-4 flex flex-wrap items-center gap-3 text-[11px] font-semibold tracking-[0.16em] text-[#FFB347] uppercase"
         >
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FFB347]/30 bg-[#FFB347]/10 px-3 py-1">
             <Calendar className="h-3.5 w-3.5" aria-hidden="true" />

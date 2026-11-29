@@ -66,7 +66,7 @@ export default function SpeedometerHUD() {
   return (
     <aside
       aria-label="Scroll speedometer and section odometer"
-      className="pointer-events-none fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-30"
+      className="speedometer-hud pointer-events-none fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-30"
     >
       <div className="glass-lite glass-rim-amber flex items-center gap-3 rounded-[18px] px-3 py-2.5 sm:px-3.5 sm:py-3">
         {/* Compact circular gauge (rotates via transform only) */}
@@ -116,7 +116,7 @@ export default function SpeedometerHUD() {
             <circle cx="40" cy="40" r="4" fill="#FFB347" />
           </svg>
 
-          <span className="absolute bottom-0.5 text-[8px] font-bold tracking-widest text-[#7E90A8] uppercase">
+          <span className="absolute bottom-0.5 text-[9px] font-bold tracking-widest text-[var(--text-muted)] uppercase">
             KM/H
           </span>
         </div>
@@ -130,7 +130,7 @@ export default function SpeedometerHUD() {
             >
               {staticSpeed}
             </span>
-            <span className="text-[9px] font-semibold tracking-[0.16em] text-[#B6C4D8] uppercase">
+            <span className="text-[10px] font-semibold tracking-[0.16em] text-[var(--text-secondary)] uppercase">
               KM/H
             </span>
           </div>
@@ -155,7 +155,7 @@ export default function SpeedometerHUD() {
             })}
           </div>
 
-          <p className="mt-1 hidden sm:block text-[9px] font-semibold tracking-[0.16em] text-[#D8E2F0] uppercase">
+          <p className="mt-1 hidden sm:block text-[10px] font-semibold tracking-[0.16em] text-[#F5F7FA] uppercase">
             0{activeIndex + 1} · {activeMeta.title}
           </p>
         </div>

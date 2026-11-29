@@ -154,7 +154,7 @@ export default function Festival() {
                 <span className="font-display-clean text-3xl sm:text-4xl italic leading-none text-white">
                   {stat.value}
                 </span>
-                <span className="mt-1 text-[10px] font-medium tracking-[0.2em] text-[#B6C4D8] uppercase">
+                <span className="mt-1 text-[10px] font-medium tracking-[0.2em] text-[var(--text-secondary)] uppercase">
                   {stat.label}
                 </span>
               </div>
@@ -232,7 +232,7 @@ export default function Festival() {
                   {artist.name}
                 </h3>
 
-                <div className="space-y-1.5 border-t border-white/10 pt-3 text-[11px] tracking-[0.14em] text-[#B6C4D8] uppercase">
+                <div className="space-y-1.5 border-t border-white/10 pt-3 text-[11px] tracking-[0.14em] text-[var(--text-secondary)] uppercase">
                   <p className="flex items-center gap-2 text-white/90">
                     <Tent
                       className="h-3.5 w-3.5 shrink-0 text-[#FFB347]"
