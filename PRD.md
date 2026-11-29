@@ -55,7 +55,7 @@ Riders' campground, homestays, hotels
 Static campsite image, crossfade
 6
 GET TICKETS
-Three glass pass cards, fake checkout
+Audience tabs, glass pass cards, shared cart and fake checkout
 Static aerial grounds, crossfade
 7
 INFO
@@ -83,8 +83,9 @@ Glowing route draws with scroll; bike icon follows the path
 Riders' Campground card (tents, hot showers, bonfire nights, Book Camping), homestays and hotels cards
 Crossfade in; card float
 6. Tickets
-Rider ₹4,999, Rider + Camping ₹7,999 (Most Popular, amber rim), VIP ₹12,999, feature lists, "Limited passes. Secure checkout via UPI & cards."
-Pass tilt; Buy Pass opens fake checkout
+Riders / General public toggle (default Riders). Riders: Rider ₹4,999, Rider + Camping ₹7,999 (Most Popular, amber rim), VIP ₹12,999. General public: Day Pass ₹1,499 (Day 1 / Day 2 / Day 3 selector), 3-Day Pass ₹2,999 (Most Popular), 3-Day + Camping ₹5,499. DEMO PRICING, confirm with client.
+Public passes include festival grounds and live music, not rides or community events. Public camping uses “DEDICATED CAMPING (3 NIGHTS)”, matching Rider + Camping. VIP, open to everyone, remains the third Rider card; General public also has a full-width VIP strip with the same ₹12,999 price, three existing benefits and its own Buy button. On mobile the strip is a normal full-width card at the bottom.
+Pass tilt; Buy Pass adds the selected pass to the shared cart and opens the drawer. Checkout and reservation confirmation preserve audience and selected day. “Limited passes. Secure checkout via UPI & cards.”
 7. Info
 FAQ accordion (venue access, refunds, own motorcycle, camping), contact card with WhatsApp button, venue map card, sponsor strip, footer
 Accordion expand; map card hover
@@ -191,7 +192,7 @@ Testing
 Check on a real phone before the meeting, not only DevTools
 Ticketing and phase 2
 Ticketing is the part of this project that makes money, and it is also its hardest part. The demo fakes it; the real build must not.
-Demo (tonight): clicking Buy Pass opens a fake checkout modal with name, club dropdown, quantity and UPI/Card tabs (interface only), then a success screen with a placeholder QR graphic. No payments, no data stored.
+Demo: Buy Pass adds to the shared cart. Cart quantities and remove actions apply to individual pass/day lines. Checkout shows an order summary, name, club dropdown, Pay now / Reserve now, pay within 15 days (for orders containing passes), and UPI/Card tabs (interface only). Confirmation shows a SAMPLE QR, the same pass audience/day metadata, totals and the existing reservation pay-by deadline. No payments, no server persistence and no real ticket holds.
 Real build requirements
 • Razorpay with UPI and cards; confirm whose merchant account receives the money.
 • Tiers, quantity limits, inventory and protection against overselling.
@@ -293,8 +294,8 @@ to ScrollTrigger. prefers-reduced-motion: static frame, normal scroll.
 SECTIONS (7, ~100vh each): Hero, The Festival (pitch, stats, Day 1-3 tabs, 5
 artist cards), Experiences (5 activities, 12 club patches, merch with saddlebag
 GSAP Draggable + plain Add buttons), Ride Routes (SVG route draws on scroll,
-bike follows), Camp & Stay, Tickets (3 glass passes; Buy Pass opens fake
-checkout modal with name, club dropdown, quantity, UPI/Card tabs, then success
+bike follows), Camp & Stay, Tickets (Riders / General public tabs, shared VIP option; Buy Pass adds to shared cart;
+checkout modal with order summary, name, club dropdown, UPI/Card tabs or 15-day reservation, then success
 screen with placeholder QR), Info (FAQ accordion, contact, map card, sponsors,
 footer). Hero shows EVENT_DATES and EVENT_VENUE; countdown reads EVENT_START_DATE.
 
@@ -318,3 +319,12 @@ EVENT_START_DATE, FRAME_COUNT, tiers, artists, clubs); components/ScrollCanvas.t
 (client), SmoothScroll.tsx, one component per section, Nav, StickyCTA. Register
 GSAP plugins in useGSAP with cleanup; preload with new Image(); call
 ScrollTrigger.refresh() after frames load. `npm run build` must pass.
+
+## Ticket audience and cart acceptance — 29 November 2026
+
+- All six unique passes live in the single `TICKET_TIERS` array in `lib/constants.ts`, with id, audience, name, price, feature list and explicit popular flag. VIP is one pass (`vip`) shared by both audiences; it merges into one cart item labelled **Everyone**. Other pass lines show **Rider** or **Public**.
+- Public Day Pass defaults to Day 1. Day 1, Day 2 and Day 3 are distinct cart variants; repeated selections of the same day merge quantities. The selected day must appear on the cart line, checkout summary and reservation confirmation.
+- Rider card prices/features and the existing three-column desktop layout are preserved. Riders has no additional VIP strip. General public has three primary cards and the full-width VIP strip below. Exactly one Most Popular card per tab: Rider + Camping and 3-Day Pass.
+- The glass audience toggle is at least 44 px high and full width below 768 px; cards are one column below 768 px. Tabs support keyboard navigation. Inactive panels are inert and hidden from assistive technology; both panels reserve the same outer height so tab switches preserve scroll position and the next section's position.
+- All pass variants support the existing 15-day demo reservation deadline, including the event-date cap when configured. Mixed carts may contain rider passes, public passes and merchandise. Pass line quantities retain the existing five-pass cap; merchandise quantities retain their existing behavior. Confirmation snapshots order details before the cart is cleared.
+- Scope excludes frame loading, drawing, scrubbing, fades, brightness controls and all non-ticket sections.
